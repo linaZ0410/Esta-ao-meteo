@@ -19,9 +19,9 @@ Formato mensagem, JSON: {"chuva":0.40, "vento":"25.9", "dir":90}
 //////////Variavéis globais////////
 
 // wifi id e broker
-const char* ssid = "VIVOFIBRA-9C71";
-const char* password = "TvGkuuiHmJ";
-const char* mqtt_server = "192.168.15.6";
+const char* ssid = "login";
+const char* password = "senha";
+const char* mqtt_server = "192.168.X.X";
 const int mqtt_port = 1883;
 const char* topic_data = "stationMeteo";
 
