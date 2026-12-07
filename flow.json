@@ -1,0 +1,728 @@
+[
+    {
+        "id": "4f5b18b28ff1b25c",
+        "type": "tab",
+        "label": "estaçao_meteo",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "3bdb313b3fe730a8",
+        "type": "mqtt in",
+        "z": "4f5b18b28ff1b25c",
+        "name": "",
+        "topic": "stationMeteo",
+        "qos": "0",
+        "datatype": "json",
+        "broker": "a4ad1c871b94ed70",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 130,
+        "y": 300,
+        "wires": [
+            [
+                "f3321aa568b66da8",
+                "c86282f7d10f5824",
+                "4c79ba6b82869d07"
+            ]
+        ]
+    },
+    {
+        "id": "f3321aa568b66da8",
+        "type": "debug",
+        "z": "4f5b18b28ff1b25c",
+        "name": "debug 1",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 340,
+        "y": 220,
+        "wires": []
+    },
+    {
+        "id": "9f3e921d72a905ea",
+        "type": "inject",
+        "z": "4f5b18b28ff1b25c",
+        "name": "criar base de dados",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": true,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 200,
+        "y": 60,
+        "wires": [
+            [
+                "f81227c9cecc7339"
+            ]
+        ]
+    },
+    {
+        "id": "f81227c9cecc7339",
+        "type": "sqlite",
+        "z": "4f5b18b28ff1b25c",
+        "mydb": "22446696bda7b007",
+        "sqlquery": "fixed",
+        "sql": "CREATE TABLE IF NOT EXISTS medidas (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  timestamp TEXT NOT NULL,\n  chuva_mm REAL,\n  vento_kmh REAL,\n  direcao_grau INTEGER\n)",
+        "name": "base de dados",
+        "x": 600,
+        "y": 60,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "c86282f7d10f5824",
+        "type": "function",
+        "z": "4f5b18b28ff1b25c",
+        "name": "Salvar na base de dados",
+        "func": "const d = msg.payload;\nmsg.params = {\n    $ts: new Date().toISOString(),\n    $chuva: d.chuva,\n    $vento: d.vento,\n    $dir: d.dir\n};\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 370,
+        "y": 300,
+        "wires": [
+            [
+                "82c2f5f57faf8332"
+            ]
+        ]
+    },
+    {
+        "id": "82c2f5f57faf8332",
+        "type": "sqlite",
+        "z": "4f5b18b28ff1b25c",
+        "mydb": "22446696bda7b007",
+        "sqlquery": "prepared",
+        "sql": "INSERT INTO medidas (timestamp, chuva_mm, vento_kmh, direcao_grau)\nVALUES ($ts, $chuva, $vento, $dir)",
+        "name": "Adicionar na base",
+        "x": 770,
+        "y": 300,
+        "wires": [
+            [
+                "2ca7fb3f86813e86"
+            ]
+        ]
+    },
+    {
+        "id": "dd1895f40fac17b7",
+        "type": "ui_gauge",
+        "z": "4f5b18b28ff1b25c",
+        "name": "",
+        "group": "bb1971b9740551d8",
+        "order": 0,
+        "width": 0,
+        "height": 0,
+        "gtype": "gage",
+        "title": "Velocidade do vento",
+        "label": "km/h",
+        "format": "{{value}}",
+        "min": 0,
+        "max": "140",
+        "colors": [
+            "#00b500",
+            "#e6e600",
+            "#ca3838"
+        ],
+        "seg1": "40",
+        "seg2": "60",
+        "diff": false,
+        "className": "",
+        "x": 700,
+        "y": 460,
+        "wires": []
+    },
+    {
+        "id": "4c79ba6b82869d07",
+        "type": "function",
+        "z": "4f5b18b28ff1b25c",
+        "name": "visualizaçao dashboard",
+        "func": "const m = msg.payload;\nconst pontos_cardeais = [\"N\", \"NE\", \"E\", \"SE\", \"S\", \"SO\", \"O\", \"NO\"];\nconst dir_card = pontos_cardeais [Math.round(m.dir / 45) % 8];\n\nreturn [\n    { payload: m.chuva },\n    { payload: m.vento },\n    { payload: m.dir + \"° (\"+dir_card+\")\" }\n];",
+        "outputs": 3,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 370,
+        "y": 460,
+        "wires": [
+            [
+                "b60f322937347805"
+            ],
+            [
+                "dd1895f40fac17b7"
+            ],
+            [
+                "37a1a0d9373c38d4"
+            ]
+        ]
+    },
+    {
+        "id": "b60f322937347805",
+        "type": "ui_gauge",
+        "z": "4f5b18b28ff1b25c",
+        "name": "",
+        "group": "bb1971b9740551d8",
+        "order": 3,
+        "width": 0,
+        "height": 0,
+        "gtype": "gage",
+        "title": "Chuva",
+        "label": "mm",
+        "format": "{{value}}",
+        "min": 0,
+        "max": "5",
+        "colors": [
+            "#00b500",
+            "#e6e600",
+            "#ca3838"
+        ],
+        "seg1": "",
+        "seg2": "",
+        "diff": false,
+        "className": "",
+        "x": 650,
+        "y": 400,
+        "wires": []
+    },
+    {
+        "id": "37a1a0d9373c38d4",
+        "type": "ui_text",
+        "z": "4f5b18b28ff1b25c",
+        "group": "bb1971b9740551d8",
+        "order": 2,
+        "width": "4",
+        "height": "1",
+        "name": "",
+        "label": "Direçao do vento",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#000000",
+        "x": 690,
+        "y": 520,
+        "wires": []
+    },
+    {
+        "id": "2ca7fb3f86813e86",
+        "type": "sqlite",
+        "z": "4f5b18b28ff1b25c",
+        "mydb": "22446696bda7b007",
+        "sqlquery": "fixed",
+        "sql": "SELECT IFNULL(SUM(chuva_mm), 0) AS total\nFROM medidas\nWHERE date(timestamp, '-3 hours') = date('now', '-3 hours')",
+        "name": "Total do dia",
+        "x": 1050,
+        "y": 220,
+        "wires": [
+            [
+                "630fd4fa85523361"
+            ]
+        ]
+    },
+    {
+        "id": "630fd4fa85523361",
+        "type": "change",
+        "z": "4f5b18b28ff1b25c",
+        "name": "Extrair valor",
+        "rules": [
+            {
+                "t": "set",
+                "p": "payload",
+                "pt": "msg",
+                "to": "payload[0].total",
+                "tot": "msg"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 1250,
+        "y": 220,
+        "wires": [
+            [
+                "f88ae09eb76a7da6"
+            ]
+        ]
+    },
+    {
+        "id": "f88ae09eb76a7da6",
+        "type": "ui_text",
+        "z": "4f5b18b28ff1b25c",
+        "group": "bb1971b9740551d8",
+        "order": 3,
+        "width": 0,
+        "height": 0,
+        "name": "",
+        "label": "Chuva hoje",
+        "format": "{{msg.payload}} mm",
+        "layout": "row-spread",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#000000",
+        "x": 1450,
+        "y": 220,
+        "wires": []
+    },
+    {
+        "id": "f89d48da34470d03",
+        "type": "ui_dropdown",
+        "z": "4f5b18b28ff1b25c",
+        "name": "",
+        "label": "Intervalo",
+        "tooltip": "",
+        "place": "Select option",
+        "group": "grp_hist",
+        "order": 3,
+        "width": 0,
+        "height": 0,
+        "passthru": true,
+        "multiple": false,
+        "options": [
+            {
+                "label": "24 horas",
+                "value": 1,
+                "type": "num"
+            },
+            {
+                "label": "7 dias",
+                "value": 7,
+                "type": "num"
+            },
+            {
+                "label": "1 mês",
+                "value": 30,
+                "type": "num"
+            },
+            {
+                "label": "3 mês",
+                "value": 90,
+                "type": "num"
+            },
+            {
+                "label": "6 mês ",
+                "value": 180,
+                "type": "num"
+            },
+            {
+                "label": "1 ano",
+                "value": 365,
+                "type": "num"
+            }
+        ],
+        "payload": "",
+        "topic": "topic",
+        "topicType": "msg",
+        "className": "",
+        "x": 440,
+        "y": 680,
+        "wires": [
+            [
+                "e9de3bd4ba24f0b8"
+            ]
+        ]
+    },
+    {
+        "id": "97427d67163b910a",
+        "type": "inject",
+        "z": "4f5b18b28ff1b25c",
+        "name": "Obter historico 24h",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": true,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "1",
+        "payloadType": "num",
+        "x": 150,
+        "y": 680,
+        "wires": [
+            [
+                "f89d48da34470d03"
+            ]
+        ]
+    },
+    {
+        "id": "e9de3bd4ba24f0b8",
+        "type": "function",
+        "z": "4f5b18b28ff1b25c",
+        "name": "Consulta",
+        "func": "//prepara os parametros para consulta do historico\nconst dias = Number(msg.payload) || flow.get(\"dias\") || 1;//pega o periodo escolhido no no intervalo\nflow.set(\"dias\", dias);   //lembra da ultima escolha\nmsg.params = {\n    //para 24h juntar por horas e por dia para o resto\n    $fmt: dias <= 1 ? \"%Y-%m-%dT%H:00:00\" : \"%Y-%m-%d\",\n    $desde: new Date(Date.now() - dias * 86400000).toISOString()//data do inicio do intervalo em UTC. 8400000 = numero de ms por dia\n};\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 620,
+        "y": 700,
+        "wires": [
+            [
+                "aeeb179041b27d97"
+            ]
+        ]
+    },
+    {
+        "id": "aeeb179041b27d97",
+        "type": "sqlite",
+        "z": "4f5b18b28ff1b25c",
+        "mydb": "22446696bda7b007",
+        "sqlquery": "prepared",
+        "sql": "SELECT strftime($fmt, timestamp, '-3 hours') AS intervalo,\n       SUM(chuva_mm)  AS chuva,\n       AVG(vento_kmh)  AS vento,\n       SUM(vento_kmh)  AS vent_soma,\n       COUNT(*)       AS n,\n       MAX(vento_kmh)  AS rajada\nFROM medidas\nWHERE timestamp >= $desde\nGROUP BY intervalo\nORDER BY intervalo",
+        "name": "Juntar medidas ",
+        "x": 800,
+        "y": 700,
+        "wires": [
+            [
+                "13670f702cdf5d69"
+            ]
+        ]
+    },
+    {
+        "id": "13670f702cdf5d69",
+        "type": "function",
+        "z": "4f5b18b28ff1b25c",
+        "name": "Formatar dados",
+        "func": "const linhas = msg.payload;// resultado da consulta SQL para historico\n\n//converte intervalo em formato \"2002-10-04\" ou \"2002-10-04T14:26:00\" \nconst tempo = linha => new Date((linha.intervalo.length === 10 ? linha.intervalo + \"T00:00:00\" : linha.intervalo) + \"-03:00\").getTime();\n//pontos dos graficos\nconst chuva = linhas.map(linha => ({ x: tempo(linha), y: Math.round(linha.chuva * 10) / 10 }));\nconst vento  = linhas.map(linha => ({ x: tempo(linha), y: Math.round(linha.vento * 10) / 10 }));\n\n//estatisticas no intervalo\nlet total = 0, soma = 0, n = 0, rajada_max = 0;\nlinhas.forEach(linha => {\n    total += linha.chuva; //total de chuva\n    soma += linha.vento_soma; //para media do vento \n    n += linha.n; //numero total de medidas\n    rajada_max = Math.max(rajada_max, linha.rajada);//para rajada maxima\n});\n\nreturn [\n    { payload: [{ series: [\"Chuva\"], data: [chuva], labels: [\"\"] }] },   // 1: grafico chuva\n    { payload: [{ series: [\"Vento\"],  data: [vento],  labels: [\"\"] }] },   // 2: grafico vento\n    { payload: total.toFixed(1) + \" mm\" },                               // 3: total chuva\n    { payload: (n ? (soma / n).toFixed(1) : \"-\") + \" km/h\" },           // 4: media vento (- se nao tem dados)\n    { payload: rajada_max.toFixed(1) + \" km/h\" }                                // 5: rajada maxima\n];",
+        "outputs": 5,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1180,
+        "y": 700,
+        "wires": [
+            [
+                "28d0c4ccfeaae7a8"
+            ],
+            [
+                "c4ddcf99b3f75905"
+            ],
+            [
+                "2c693db879aa0c31"
+            ],
+            [
+                "d0631f50b3a6c854"
+            ],
+            [
+                "49523294afacec25"
+            ]
+        ]
+    },
+    {
+        "id": "28d0c4ccfeaae7a8",
+        "type": "ui_chart",
+        "z": "4f5b18b28ff1b25c",
+        "name": "",
+        "group": "grp_hist",
+        "order": 4,
+        "width": 0,
+        "height": 0,
+        "label": "Historico Chuva (em mm)",
+        "chartType": "line",
+        "legend": "false",
+        "xformat": "auto",
+        "interpolate": "linear",
+        "nodata": "",
+        "dot": false,
+        "ymin": "",
+        "ymax": "",
+        "removeOlder": 1,
+        "removeOlderPoints": "",
+        "removeOlderUnit": "3600",
+        "cutout": 0,
+        "useOneColor": false,
+        "useUTC": false,
+        "colors": [
+            "#1f77b4",
+            "#aec7e8",
+            "#ff7f0e",
+            "#2ca02c",
+            "#98df8a",
+            "#d62728",
+            "#ff9896",
+            "#9467bd",
+            "#c5b0d5"
+        ],
+        "outputs": 1,
+        "useDifferentColor": false,
+        "className": "",
+        "x": 1470,
+        "y": 560,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "c4ddcf99b3f75905",
+        "type": "ui_chart",
+        "z": "4f5b18b28ff1b25c",
+        "name": "",
+        "group": "grp_hist",
+        "order": 5,
+        "width": 0,
+        "height": 0,
+        "label": "Historico vento (em km/h)",
+        "chartType": "line",
+        "legend": "false",
+        "xformat": "auto",
+        "interpolate": "linear",
+        "nodata": "",
+        "dot": false,
+        "ymin": "",
+        "ymax": "",
+        "removeOlder": 1,
+        "removeOlderPoints": "",
+        "removeOlderUnit": "3600",
+        "cutout": 0,
+        "useOneColor": false,
+        "useUTC": false,
+        "colors": [
+            "#1f77b4",
+            "#aec7e8",
+            "#ff7f0e",
+            "#2ca02c",
+            "#98df8a",
+            "#d62728",
+            "#ff9896",
+            "#9467bd",
+            "#c5b0d5"
+        ],
+        "outputs": 1,
+        "useDifferentColor": false,
+        "className": "",
+        "x": 1470,
+        "y": 620,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "2c693db879aa0c31",
+        "type": "ui_text",
+        "z": "4f5b18b28ff1b25c",
+        "group": "grp_hist",
+        "order": 3,
+        "width": 0,
+        "height": 0,
+        "name": "",
+        "label": "Total chuva",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#000000",
+        "x": 1450,
+        "y": 680,
+        "wires": []
+    },
+    {
+        "id": "49523294afacec25",
+        "type": "ui_text",
+        "z": "4f5b18b28ff1b25c",
+        "group": "grp_hist",
+        "order": 7,
+        "width": 0,
+        "height": 0,
+        "name": "",
+        "label": "Rajada maxima",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#000000",
+        "x": 1460,
+        "y": 800,
+        "wires": []
+    },
+    {
+        "id": "d0631f50b3a6c854",
+        "type": "ui_text",
+        "z": "4f5b18b28ff1b25c",
+        "group": "grp_hist",
+        "order": 6,
+        "width": 0,
+        "height": 0,
+        "name": "",
+        "label": "Media vento",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#000000",
+        "x": 1430,
+        "y": 740,
+        "wires": []
+    },
+    {
+        "id": "a3ce65527df7c533",
+        "type": "inject",
+        "z": "4f5b18b28ff1b25c",
+        "name": "Recarregar historico",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "900",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "30",
+        "topic": "",
+        "payload": "",
+        "payloadType": "str",
+        "x": 500,
+        "y": 760,
+        "wires": [
+            [
+                "e9de3bd4ba24f0b8"
+            ]
+        ]
+    },
+    {
+        "id": "ff76fc301cb0c7a8",
+        "type": "inject",
+        "z": "4f5b18b28ff1b25c",
+        "name": "iniciar calculo",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": true,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 880,
+        "y": 220,
+        "wires": [
+            [
+                "2ca7fb3f86813e86"
+            ]
+        ]
+    },
+    {
+        "id": "a4ad1c871b94ed70",
+        "type": "mqtt-broker",
+        "name": "broker",
+        "broker": "192.168.15.6",
+        "port": 1883,
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": 4,
+        "keepalive": 60,
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthRetain": "false",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closeRetain": "false",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willRetain": "false",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "22446696bda7b007",
+        "type": "sqlitedb",
+        "db": "/home/lina/stationMeteoVTEST2.db",
+        "mode": "RWC"
+    },
+    {
+        "id": "bb1971b9740551d8",
+        "type": "ui_group",
+        "name": "estaçao",
+        "tab": "tab1",
+        "order": 1,
+        "disp": true,
+        "width": "13",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "grp_hist",
+        "type": "ui_group",
+        "name": "Historico",
+        "tab": "tab1",
+        "order": 2,
+        "disp": true,
+        "width": "12",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "tab1",
+        "type": "ui_tab",
+        "name": "Estaçao meteo",
+        "icon": "dashboard",
+        "order": 1,
+        "disabled": false,
+        "hidden": false
+    },
+    {
+        "id": "43c6fcc4602ee82a",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "node-red-node-sqlite": "2.0.1",
+            "node-red-dashboard": "3.6.6"
+        }
+    }
+]
